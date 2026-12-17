@@ -769,6 +769,61 @@ class AppRepository(context: Context) {
         }
     }
 
+    fun createProjectsWithQuestions(
+        subjectId: Long,
+        projects: List<Pair<String, List<QuestionDraft>>>,
+    ): List<Long> {
+        require(projects.isNotEmpty()) { "没有可保存的项目" }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val ids = projects.map { (name, questions) ->
+                val trimmed = name.trim()
+                require(trimmed.isNotEmpty()) { "项目名不能为空" }
+                insertProjectWithQuestions(db, subjectId, trimmed, questions)
+            }
+            db.setTransactionSuccessful()
+            return ids
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun createSubjectWithProjectsWithQuestions(
+        subjectName: String,
+        projects: List<Pair<String, List<QuestionDraft>>>,
+    ): Pair<Long, List<Long>> {
+        val trimmedSubject = subjectName.trim()
+        require(trimmedSubject.isNotEmpty()) { "学科名不能为空" }
+        require(projects.isNotEmpty()) { "没有可保存的项目" }
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val subjectSort = db.rawQuery("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM subjects", null).use { c ->
+                c.moveToFirst()
+                c.getInt(0)
+            }
+            val subjectId = db.insertOrThrow(
+                "subjects",
+                null,
+                ContentValues().apply {
+                    put("name", trimmedSubject)
+                    put("builtin", 0)
+                    put("sort_order", subjectSort)
+                },
+            )
+            val ids = projects.map { (name, questions) ->
+                val trimmed = name.trim()
+                require(trimmed.isNotEmpty()) { "项目名不能为空" }
+                insertProjectWithQuestions(db, subjectId, trimmed, questions)
+            }
+            db.setTransactionSuccessful()
+            return subjectId to ids
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     private fun insertProjectWithQuestions(
         db: SQLiteDatabase,
         subjectId: Long,

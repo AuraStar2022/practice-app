@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -57,6 +59,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -342,6 +345,16 @@ fun ImportScreen(
     val hasApiKey = vm.settings.hasApiKey
     val canImport = !vm.importing && uri != null && hasApiKey &&
         if (createNewSubject) newSubjectName.isNotBlank() else selectedSubjectId != null
+    val actualProgress = if (vm.importTotal > 0) {
+        vm.importDone.toFloat() / vm.importTotal
+    } else {
+        0f
+    }
+    val shownProgress by animateFloatAsState(
+        targetValue = actualProgress,
+        animationSpec = tween(durationMillis = 1200, easing = LinearEasing),
+        label = "importProgress",
+    )
 
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(title = "外部题库导入", onBack = onBack)
@@ -445,9 +458,22 @@ fun ImportScreen(
             }
             if (vm.importStatus != null) {
                 Card(insideMargin = AppCardPadding, modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator()
-                        Text(text = vm.importStatus.orEmpty(), style = MiuixTheme.textStyles.body2)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            CircularProgressIndicator()
+                            Text(text = vm.importStatus.orEmpty(), style = MiuixTheme.textStyles.body2)
+                        }
+                        if (vm.importTotal > 0) {
+                            LinearProgressIndicator(
+                                progress = { shownProgress },
+                                height = 3.dp,
+                            )
+                            Text(
+                                text = "正在解析题目，请稍作等待…",
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
                     }
                 }
             }

@@ -1,5 +1,10 @@
 package com.halstar.practice.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -145,8 +150,18 @@ private fun screenDepth(screen: Screen): Int = when (screen) {
 
 @Composable
 fun ShuatiApp(vm: AppViewModel) {
+    val context = LocalContext.current
     val colors = if (isAppDarkTheme(vm.themeMode)) darkColorScheme() else lightColorScheme()
     val dropdownController = remember { DropdownController() }
+    LaunchedEffect(vm.ready, vm.updateInterval) {
+        if (vm.ready) vm.checkForUpdatesIfDue()
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(6 * 60 * 60 * 1000L)
+            vm.checkForUpdatesIfDue()
+        }
+    }
     MiuixTheme(colors = colors) {
         CompositionLocalProvider(
             LocalContentColor provides MiuixTheme.colorScheme.onSurface,
@@ -349,17 +364,13 @@ fun ShuatiApp(vm: AppViewModel) {
                                         Screen.Import -> ImportScreen(
                                             vm = vm,
                                             onBack = { goBack() },
-                                            onImported = { projectId, subjectId ->
+                                            onImported = { _, subjectId ->
                                                 vm.refreshAll()
                                                 tab = 1
                                                 backStack = if (subjectId > 0) {
-                                                    listOf(
-                                                        Screen.Tabs,
-                                                        Screen.Subject(subjectId),
-                                                        Screen.Project(projectId),
-                                                    )
+                                                    listOf(Screen.Tabs, Screen.Subject(subjectId))
                                                 } else {
-                                                    listOf(Screen.Tabs, Screen.Project(projectId))
+                                                    listOf(Screen.Tabs)
                                                 }
                                             },
                                         )
@@ -372,6 +383,30 @@ fun ShuatiApp(vm: AppViewModel) {
                     }
                 }
                 DropdownMenuHost(dropdownController)
+            }
+            vm.pendingUpdate?.let { update ->
+                ConfirmDialog(
+                    title = "发现新版本 ${update.tagName}",
+                    message = buildString {
+                        append("最新版本：${update.name.ifBlank { update.tagName }}")
+                        val notes = update.notes.trim()
+                        if (notes.isNotEmpty()) {
+                            append("\n\n")
+                            append(notes.take(500))
+                        }
+                    },
+                    confirmLabel = "去下载",
+                    onDismiss = { vm.dismissUpdate() },
+                    onConfirm = {
+                        vm.dismissUpdate()
+                        val url = update.htmlUrl.ifBlank {
+                            "https://github.com/AuraStar2022/practice-app/releases"
+                        }
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }
+                    },
+                )
             }
         }
     }

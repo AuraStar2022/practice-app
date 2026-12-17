@@ -1,6 +1,6 @@
 # 环星刷题
 
-Android 刷题 App「环星刷题」，包名 `com.halstar.practice`，版本名 `1.0`。
+Android 刷题 App「环星刷题」，包名 `com.halstar.practice`，版本名 `1.0.1`。
 
 ## 已完成功能
 
@@ -96,5 +96,7 @@ keystore 文件，执行 `./gradlew :app:assembleRelease` 就会自动使用该�
 ## 内置题库生成
 
 `tools/extract_exercises.py`、`tools/extract_points.py`、`tools/build_points_questions.py`、`tools/build_builtin_bank.py` 是从原始 PDF 文本生成 `app/src/main/assets/builtin_bank.json` 的脚本。生成结果已经打包进 APK，运行时不需要联网或 API key。
-
-- v1.0：项目迁入 practice-app 仓库，包名改为 `com.halstar.practice`，应用名改为「环星刷题」，输出文件名 `hspractice-1.0-release.apk`。
+- v1.0.1-beta.1：外部题库导入按章节拆分为多个项目，分段解析改为最多 3 路有限并行，失败分段自动重试一次；导入页新增平滑滞后进度条和等待提示；关于页 GitHub 链接可点击。
+- v1.0.1-beta.2：新增 GitHub 自动更新检查（设置-自动更新可选关闭/15天/3个月，默认 15 天），发现新版本弹窗提示并可打开 GitHub Release；使用教程同步更新。
+- v1.0.1-beta.3：使用教程和关于卡片图标改为外链样式；自动更新默认改为关闭自动更新。
+- v1.0.1：正式版，包含 1.0.1-beta.3 的全部改动（章节切分导入、有限并行、平滑进度条、自动更新默认关闭、外链图标和 GitHub 链接）。

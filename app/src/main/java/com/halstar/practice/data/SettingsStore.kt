@@ -110,6 +110,22 @@ class SettingsStore(context: Context) {
         prefs.edit().putString("theme_mode", normalized).apply()
     }
 
+    fun getUpdateInterval(): String = prefs.getString("update_interval", UpdateIntervals.OFF) ?: UpdateIntervals.OFF
+
+    fun setUpdateInterval(value: String) {
+        val normalized = when (value) {
+            UpdateIntervals.OFF, UpdateIntervals.DAYS_15, UpdateIntervals.MONTHS_3 -> value
+            else -> UpdateIntervals.OFF
+        }
+        prefs.edit().putString("update_interval", normalized).apply()
+    }
+
+    fun getLastUpdateCheck(): Long = prefs.getLong("update_last_check", 0L)
+
+    fun setLastUpdateCheck(timestamp: Long) {
+        prefs.edit().putLong("update_last_check", timestamp).apply()
+    }
+
     fun getExamOptions(): ExamOptions = ExamOptions(
         shuffle = prefs.getBoolean("exam_shuffle", true),
         sampleMode = prefs.getString("exam_sample_mode", "all") ?: "all",
@@ -146,6 +162,12 @@ class SettingsStore(context: Context) {
         const val KEY_ALIAS = "shuati_api_key"
         const val KEY_BLOB = "api_key_blob"
     }
+}
+
+object UpdateIntervals {
+    const val OFF = "off"
+    const val DAYS_15 = "15d"
+    const val MONTHS_3 = "90d"
 }
 
 object ThemeModes {

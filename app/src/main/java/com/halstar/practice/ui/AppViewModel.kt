@@ -3,6 +3,7 @@ package com.halstar.practice.ui
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -10,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.halstar.practice.data.AiImporter
 import com.halstar.practice.data.AiSettings
 import com.halstar.practice.data.ExamOptions
+import com.halstar.practice.data.ImportTextPlanner
 import com.halstar.practice.data.AppRepository
 import com.halstar.practice.data.ProjectDetail
 import com.halstar.practice.data.Question
@@ -17,8 +19,18 @@ import com.halstar.practice.data.QuestionDraft
 import com.halstar.practice.data.StatsSummary
 import com.halstar.practice.data.SubjectWithProjects
 import com.halstar.practice.data.ThemeModes
+import com.halstar.practice.data.UpdateChecker
+import com.halstar.practice.data.UpdateIntervals
+import com.halstar.practice.data.UpdateRelease
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -35,6 +47,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var themeMode by mutableStateOf(ThemeModes.SYSTEM)
         private set
+    var updateInterval by mutableStateOf(UpdateIntervals.OFF)
+        private set
+    var pendingUpdate by mutableStateOf<UpdateRelease?>(null)
+        private set
+    private var updateChecking = false
     var ready by mutableStateOf(false)
         private set
 
@@ -48,17 +65,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var lastImportedSubjectId by mutableStateOf<Long?>(null)
         private set
+    var importTotal by mutableIntStateOf(0)
+        private set
+    var importDone by mutableIntStateOf(0)
+        private set
 
     init {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.seedIfNeeded() }
             loadAll()
+            checkForUpdatesIfDue()
         }
     }
 
     private suspend fun loadAll() {
         val hidden = withContext(Dispatchers.IO) { repo.settingsStore.isHideBuiltin() }
         val theme = withContext(Dispatchers.IO) { repo.settingsStore.getThemeMode() }
+        val updateIntervalValue = withContext(Dispatchers.IO) { repo.settingsStore.getUpdateInterval() }
         val (newSubjects, newStats, newSettings) = withContext(Dispatchers.IO) {
             Triple(
                 repo.getSubjectsWithProjects(includeBuiltin = !hidden),
@@ -68,6 +91,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         hideBuiltin = hidden
         themeMode = theme
+        updateInterval = normalizeUpdateInterval(updateIntervalValue)
         subjects = newSubjects
         stats = newStats
         settings = newSettings
@@ -89,6 +113,54 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         themeMode = when (mode) {
             ThemeModes.LIGHT, ThemeModes.DARK -> mode
             else -> ThemeModes.SYSTEM
+        }
+    }
+
+    fun updateUpdateInterval(value: String) {
+        val normalized = normalizeUpdateInterval(value)
+        repo.settingsStore.setUpdateInterval(normalized)
+        updateInterval = normalized
+        if (normalized != UpdateIntervals.OFF) checkForUpdatesIfDue()
+    }
+
+    fun dismissUpdate() {
+        pendingUpdate = null
+    }
+
+    private fun normalizeUpdateInterval(value: String): String = when (value) {
+        UpdateIntervals.OFF, UpdateIntervals.DAYS_15, UpdateIntervals.MONTHS_3 -> value
+        else -> UpdateIntervals.OFF
+    }
+
+    fun checkForUpdatesIfDue(force: Boolean = false) {
+        if (updateChecking) return
+        val intervalMs = when (updateInterval) {
+            UpdateIntervals.DAYS_15 -> 15L * 24 * 60 * 60 * 1000
+            UpdateIntervals.MONTHS_3 -> 90L * 24 * 60 * 60 * 1000
+            else -> return
+        }
+        val now = System.currentTimeMillis()
+        val lastCheck = repo.settingsStore.getLastUpdateCheck()
+        if (!force && lastCheck > 0 && now - lastCheck < intervalMs) return
+        updateChecking = true
+        viewModelScope.launch {
+            try {
+                val app = getApplication<Application>()
+                val currentVersion = runCatching {
+                    app.packageManager.getPackageInfo(app.packageName, 0).versionName
+                }.getOrNull().orEmpty().ifBlank { "1.0" }
+                val release = withContext(Dispatchers.IO) { UpdateChecker.fetchLatestRelease() }
+                if (UpdateChecker.isNewer(release.tagName, currentVersion)) {
+                    pendingUpdate = release
+                }
+                repo.settingsStore.setLastUpdateCheck(System.currentTimeMillis())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Network errors are silent; the next launch will try again.
+            } finally {
+                updateChecking = false
+            }
         }
     }
 
@@ -213,6 +285,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         importError = null
         lastImportedProjectId = null
         lastImportedSubjectId = null
+        importTotal = 0
+        importDone = 0
         importStatus = "正在准备工作…"
         viewModelScope.launch {
             try {
@@ -236,38 +310,58 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val text = withContext(Dispatchers.IO) {
                     com.halstar.practice.data.DocumentExtractor.extractText(app, uri, sourceName)
                 }
-                val chunks = AiImporter.chunkText(text)
-                if (chunks.isEmpty()) {
-                    throw IllegalStateException("没有从文件中提取到文字（暂不支持扫描件/图片）")
+                importStatus = "正在按章节整理…"
+                val chapters = withContext(Dispatchers.Default) {
+                    ImportTextPlanner.splitChapters(text, projectName)
                 }
-                val all = mutableListOf<QuestionDraft>()
-                chunks.forEachIndexed { index, chunk ->
-                    importStatus = "AI 正在解析第 ${index + 1}/${chunks.size} 段…"
-                    val drafts = withContext(Dispatchers.IO) {
-                        AiImporter.requestChunk(currentSettings, apiKey, chunk)
-                    }
-                    all.addAll(drafts)
+                val segments = withContext(Dispatchers.Default) {
+                    ImportTextPlanner.planChunks(chapters)
                 }
-                val deduped = all.distinctBy {
-                    it.type.key + "|" + it.stem.lowercase(Locale.ROOT).replace(Regex("\\s+"), "")
+                if (segments.isEmpty()) {
+                    throw IllegalStateException("没有从文件中提取到可解析的内容（暂不支持扫描件/图片）")
                 }
-                if (deduped.isEmpty()) {
+                importTotal = segments.size
+                importStatus = "AI 正在解析（0/${segments.size}）…"
+                val draftsBySegment: List<List<QuestionDraft>> = coroutineScope {
+                    val semaphore = Semaphore(IMPORT_CONCURRENCY)
+                    segments.mapIndexed { index, segment ->
+                        async(Dispatchers.IO) {
+                            semaphore.withPermit {
+                                val drafts = requestChunkWithRetry(
+                                    currentSettings,
+                                    apiKey,
+                                    segment.text,
+                                    index + 1,
+                                )
+                                withContext(Dispatchers.Main.immediate) {
+                                    importDone += 1
+                                    importStatus = "AI 正在解析（$importDone/${segments.size}）…"
+                                }
+                                drafts
+                            }
+                        }
+                    }.awaitAll()
+                }
+                val projects = buildProjects(chapters, segments, draftsBySegment)
+                if (projects.isEmpty()) {
                     throw IllegalStateException("AI 没有解析出题目，请检查文件内容或更换模型")
                 }
-                importStatus = "正在保存题目…"
-                val (savedSubjectId, projectId) = withContext(Dispatchers.IO) {
+                importStatus = "正在保存 ${projects.size} 个项目…"
+                val (savedSubjectId, projectIds) = withContext(Dispatchers.IO) {
                     if (newSubjectName != null) {
-                        repo.createSubjectWithProjectWithQuestions(newSubjectName, projectName, deduped)
+                        repo.createSubjectWithProjectsWithQuestions(newSubjectName, projects)
                     } else {
                         val targetSubjectId = subjectId
                             ?: throw IllegalStateException("请选择要导入到的学科")
-                        targetSubjectId to repo.createProjectWithQuestions(targetSubjectId, projectName, deduped)
+                        targetSubjectId to repo.createProjectsWithQuestions(targetSubjectId, projects)
                     }
                 }
                 lastImportedSubjectId = savedSubjectId
-                lastImportedProjectId = projectId
+                lastImportedProjectId = projectIds.firstOrNull()
                 importStatus = null
                 refreshAll()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 importError = e.message ?: "导入失败"
                 importStatus = null
@@ -277,10 +371,71 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun requestChunkWithRetry(
+        settings: AiSettings,
+        apiKey: String,
+        chunk: String,
+        segmentNumber: Int,
+    ): List<QuestionDraft> {
+        var lastError: Throwable? = null
+        repeat(2) { attempt ->
+            try {
+                return withContext(Dispatchers.IO) {
+                    AiImporter.requestChunk(settings, apiKey, chunk)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt == 0) delay(1200)
+            }
+        }
+        throw IllegalStateException("第 ${segmentNumber} 段解析失败：${lastError?.message ?: "未知错误"}")
+    }
+
+    private fun buildProjects(
+        chapters: List<com.halstar.practice.data.ImportChapter>,
+        segments: List<com.halstar.practice.data.ImportChunk>,
+        draftsBySegment: List<List<QuestionDraft>>,
+    ): List<Pair<String, List<QuestionDraft>>> {
+        val chunkIndicesByChapter = mutableMapOf<Int, MutableList<Int>>()
+        segments.forEachIndexed { index, segment ->
+            chunkIndicesByChapter.getOrPut(segment.chapterIndex) { mutableListOf() }.add(index)
+        }
+        val seenQuestions = mutableSetOf<String>()
+        val usedNames = mutableSetOf<String>()
+        val projects = mutableListOf<Pair<String, List<QuestionDraft>>>()
+        chapters.forEachIndexed { chapterIndex, chapter ->
+            val chunkIndices = chunkIndicesByChapter[chapterIndex] ?: return@forEachIndexed
+            val chapterDrafts = chunkIndices.sorted().flatMap { draftsBySegment[it] }
+            val unique = chapterDrafts.filter { draft ->
+                val key = draft.type.key + "|" +
+                    draft.stem.lowercase(Locale.ROOT).replace(Regex("\\s+"), "")
+                seenQuestions.add(key)
+            }
+            if (unique.isEmpty()) return@forEachIndexed
+            val baseName = chapter.title.trim().take(80).ifBlank { "导入项目" }
+            var name = baseName
+            var suffix = 2
+            while (!usedNames.add(name)) {
+                name = baseName.take(70) + "（${suffix}）"
+                suffix += 1
+            }
+            projects.add(name to unique)
+        }
+        return projects
+    }
+
     fun clearImportState() {
         importStatus = null
         importError = null
         lastImportedProjectId = null
         lastImportedSubjectId = null
+        importTotal = 0
+        importDone = 0
+    }
+
+    companion object {
+        private const val IMPORT_CONCURRENCY = 3
     }
 }

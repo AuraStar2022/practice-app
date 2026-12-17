@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.halstar.practice.data.AiSettings
+import com.halstar.practice.data.UpdateIntervals
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -48,6 +49,7 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.CallOutMenu
+import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -65,6 +67,7 @@ fun SettingsScreen(vm: AppViewModel) {
     var apiKeyError by remember { mutableStateOf<String?>(null) }
     var modeAnchor by remember { mutableStateOf(Rect.Zero) }
     var themeAnchor by remember { mutableStateOf(Rect.Zero) }
+    var updateAnchor by remember { mutableStateOf(Rect.Zero) }
     val hasKey = vm.settings.hasApiKey
     val dropdownController = LocalDropdownController.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -285,6 +288,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 }
             }
         }
+
         Card(
             insideMargin = AppCardPadding,
             modifier = Modifier.fillMaxWidth(),
@@ -378,11 +382,75 @@ fun SettingsScreen(vm: AppViewModel) {
                     )
                 }
                 Icon(
-                    imageVector = MiuixIcons.Symbol.CallOutMenu.toImageVector(),
+                    imageVector = MiuixIcons.Symbol.OpenWithOtherApp.toImageVector(),
                     contentDescription = "打开使用教程",
                     modifier = Modifier.size(18.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
+            }
+        }
+        Card(
+            insideMargin = AppCardPadding,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                dropdownController?.open(
+                    options = listOf("关闭自动更新", "15天", "3个月"),
+                    selectedIndex = when (vm.updateInterval) {
+                        UpdateIntervals.OFF -> 0
+                        UpdateIntervals.MONTHS_3 -> 2
+                        else -> 1
+                    },
+                    anchorBounds = updateAnchor,
+                ) { index ->
+                    vm.updateUpdateInterval(
+                        when (index) {
+                            0 -> UpdateIntervals.OFF
+                            2 -> UpdateIntervals.MONTHS_3
+                            else -> UpdateIntervals.DAYS_15
+                        },
+                    )
+                }
+            },
+            pressFeedbackType = PressFeedbackType.Sink,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            ),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "自动更新", style = MiuixTheme.textStyles.headline2)
+                    Text(
+                        text = "定期向 GitHub 检查新版本",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.onGloballyPositioned { updateAnchor = it.boundsInWindow() },
+                ) {
+                    Text(
+                        text = when (vm.updateInterval) {
+                            UpdateIntervals.OFF -> "关闭自动更新"
+                            UpdateIntervals.MONTHS_3 -> "3个月"
+                            else -> "15天"
+                        },
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.CallOutMenu.toImageVector(),
+                        contentDescription = "选择自动更新间隔",
+                        modifier = Modifier.size(18.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
             }
         }
         Card(
@@ -411,7 +479,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     )
                 }
                 Icon(
-                    imageVector = MiuixIcons.Symbol.CallOutMenu.toImageVector(),
+                    imageVector = MiuixIcons.Symbol.OpenWithOtherApp.toImageVector(),
                     contentDescription = "打开关于",
                     modifier = Modifier.size(18.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,

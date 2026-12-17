@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>刷题 · 使用教程</title>
+<title>环星刷题 · 使用教程</title>
 <style>
   :root {
     --bg: #f7f8fb;
@@ -132,7 +132,7 @@
 <body>
 <div class="page">
   <header class="hero">
-    <h1>刷题使用教程</h1>
+    <h1>环星刷题使用教程</h1>
     <p>先配好 API，再刷题、考试、导入和查看统计。</p>
   </header>
 
@@ -218,11 +218,12 @@
       <li>选择文件（PDF / DOCX / ZIP）。</li>
       <li>导入方式默认<b>新建学科</b>，填写学科名即可，项目名会跟随学科名。</li>
       <li>也可以点右侧切换按钮改成<b>导入到原有学科</b>，点目标学科按钮，在打开的页面里选一个学科。</li>
-      <li>点<b>开始导入</b>，等待 AI 分段解析并保存。</li>
+      <li>点<b>开始导入</b>，等待 AI 按章节并行解析并保存；进度条可能会比实际进度稍慢一点，请稍作等待。</li>
     </ol>
     <ul>
       <li>没有配置 API key 时，导入页会提示 API 未配置。</li>
-      <li>长文件会分段请求 AI，可能需要一点时间；文件里的文字会发送到所选 AI 接口。</li>
+      <li>导入时会按章节拆成多个项目，保存在所选学科下；章节太长会再分段，最多同时解析 3 段，文件里的文字会发送到所选 AI 接口。</li>
+      <li>导入完成后会回到学科页，可以直接看到按章节拆好的项目。</li>
     </ul>
   </section>
 
@@ -253,7 +254,7 @@
 
   <section id="settings">
     <h2><span class="num">8</span>设置</h2>
-    <p>设置页顺序：<b>AI 接口 → 主题 → 题库 → 使用教程 → 关于</b>。</p>
+    <p>设置页顺序：<b>AI 接口 → 主题 → 题库 → 使用教程 → 自动更新 → 关于</b>。</p>
     <h3>AI 接口</h3>
     <ul>
       <li>接口模式用下拉选择：DeepSeek 或 其他 API。</li>
@@ -268,8 +269,10 @@
     </ul>
     <h3>使用教程</h3>
     <p>设置页里的<b>使用教程</b>卡片，点一下就能打开这份页面。</p>
+    <h3>自动更新</h3>
+    <p>用下拉选择<b>关闭自动更新 / 15天 / 3个月</b>，默认关闭自动更新；开启后到达间隔时 App 会向 GitHub 检查新版本，发现更新会弹窗提示，点「去下载」会打开 GitHub Release 页面。</p>
     <h3>关于</h3>
-    <p>显示图标、版本号和作者 Halstar，GitHub 入口暂时占位。</p>
+    <p>显示图标、版本号和作者 Halstar，点击 GitHub 可打开 <a href="https://github.com/AuraStar2022/practice-app">https://github.com/AuraStar2022/practice-app</a>。</p>
   </section>
 </div>
 </body>

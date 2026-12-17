@@ -1,6 +1,8 @@
 package com.halstar.practice.ui
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -50,7 +52,7 @@ class AboutActivity : ComponentActivity() {
         enableEdgeToEdge()
         val versionName = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0" }
+        }.getOrNull().orEmpty().ifBlank { "1.0.1" }
         val themeMode = SettingsStore(applicationContext).getThemeMode()
         setContent {
             val colors = if (isAppDarkTheme(themeMode)) darkColorScheme() else lightColorScheme()
@@ -108,7 +110,16 @@ private fun AboutContent(versionName: String, onBack: () -> Unit) {
                         title = "在 GitHub 中打开",
                         onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            Toast.makeText(context, "GitHub 链接待添加", Toast.LENGTH_SHORT).show()
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/AuraStar2022/practice-app"),
+                                    ),
+                                )
+                            }.onFailure {
+                                Toast.makeText(context, "无法打开浏览器", Toast.LENGTH_SHORT).show()
+                            }
                         },
                     )
                 }
