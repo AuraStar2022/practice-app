@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>刷题 · 使用教程</title>
+<style>
+  :root {
+    --bg: #f7f8fb;
+    --card: #ffffff;
+    --text: #1b1d22;
+    --muted: #6b7280;
+    --line: #eaedf3;
+    --primary: #3482ff;
+    --primary-soft: #eaf2ff;
+    --accent: #ffb648;
+    --shadow: 0 10px 30px rgba(31, 55, 102, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111318;
+      --card: #1b1e25;
+      --text: #f2f4f8;
+      --muted: #9aa3b2;
+      --line: #2a2f3a;
+      --primary: #6ea8ff;
+      --primary-soft: #1d2a44;
+      --accent: #ffc56b;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .28);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 780px; margin: 0 auto; padding: 22px 18px 56px; }
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 26px;
+    padding: 26px 24px 24px;
+    color: #fff;
+    background: linear-gradient(135deg, #3482ff 0%, #6aa9ff 55%, #a7c9ff 100%);
+    box-shadow: 0 16px 38px rgba(52, 130, 255, .28);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    width: 220px; height: 220px; right: -70px; top: -90px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.18);
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    width: 120px; height: 120px; right: 46px; bottom: -62px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.12);
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: .5px; }
+  .hero p { margin: 0; opacity: .92; font-size: 14px; }
+  .toc {
+    margin: 18px 0 8px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .toc a {
+    text-decoration: none; color: var(--primary);
+    background: var(--primary-soft);
+    padding: 4px 11px; border-radius: 999px; font-size: 13px;
+  }
+  section {
+    margin-top: 16px;
+    padding: 20px 18px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    scroll-margin-top: 14px;
+  }
+  h2 {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 12px; font-size: 19px; letter-spacing: .3px;
+  }
+  h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 9px;
+    font-size: 13px; color: var(--primary);
+    background: var(--primary-soft);
+  }
+  h3 { margin: 14px 0 6px; font-size: 15px; }
+  p { margin: 8px 0; font-size: 14.5px; }
+  ul, ol { margin: 8px 0 4px; padding-left: 22px; font-size: 14.5px; }
+  li { margin: 5px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .note {
+    margin-top: 12px; padding: 11px 13px;
+    border-radius: 13px; border: 1px solid var(--line);
+    background: var(--primary-soft); color: var(--text); font-size: 13.5px;
+  }
+  .tip {
+    margin-top: 10px; padding: 11px 13px;
+    border-radius: 13px; background: rgba(255, 182, 72, .12);
+    border: 1px solid rgba(255, 182, 72, .28); font-size: 13.5px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  .mini {
+    padding: 12px 13px; border-radius: 14px;
+    background: var(--bg); border: 1px solid var(--line);
+  }
+  .mini b { display: block; margin-bottom: 2px; font-size: 14px; }
+  .mini span { color: var(--muted); font-size: 13px; }
+  section a { color: var(--primary); text-decoration: none; border-bottom: 1px dashed var(--primary); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  .step {
+    padding: 5px 10px; border-radius: 10px; font-size: 13px;
+    background: var(--primary-soft); color: var(--primary);
+  }
+  .arrow { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <h1>刷题使用教程</h1>
+    <p>先配好 API，再刷题、考试、导入和查看统计。</p>
+  </header>
+
+  <nav class="toc">
+    <a href="#api">API 配置</a>
+    <a href="#basics">开始刷题</a>
+    <a href="#practice">练习</a>
+    <a href="#exam">考试</a>
+    <a href="#import">导入题库</a>
+    <a href="#manage">题库管理</a>
+    <a href="#stats">数据统计</a>
+    <a href="#settings">设置</a>
+  </nav>
+
+  <section id="api">
+    <h2><span class="num">1</span>API 配置</h2>
+    <p>外部题库导入需要 API key，使用 DeepSeek 时可以按下面三步获取。</p>
+    <ol>
+      <li>打开 <a href="https://platform.deepseek.com/">DeepSeek 开放平台</a>，用手机号或邮箱注册并登录。</li>
+      <li>进入 <a href="https://platform.deepseek.com/api_keys">API Keys 页面</a>，点「创建 API key」，复制并保存好；完整的 key 只显示一次。</li>
+      <li>回到 App 的 设置 → AI 接口 → 编辑，接口模式选 DeepSeek，粘贴 key 后点保存；App 会先测试连接，成功才会保存。</li>
+    </ol>
+    <p class="muted">官方文档：<a href="https://api-docs.deepseek.com/zh-cn/">DeepSeek API Docs</a></p>
+    <ul>
+      <li>DeepSeek 默认模型是 <b>deepseek-flash</b>；也可以选「其他 API」填 OpenAI 兼容地址和模型。</li>
+      <li>API key 没填会红框提示；key 不对或连不上会提示 API key 错误。</li>
+      <li>保存后 AI 配置会折叠成一行「API 已保存」，点<b>编辑</b>可以重新修改。</li>
+      <li>API key 使用 Android Keystore 加密保存在本机，不明文落盘。</li>
+    </ul>
+  </section>
+
+  <section id="basics">
+    <h2><span class="num">2</span>开始刷题</h2>
+    <p>底部有三个标签页：<b>设置</b>、<b>刷题</b>、<b>我的</b>。</p>
+    <div class="grid">
+      <div class="mini"><b>刷题</b><span>按学科进入，查看项目、未掌握专项和学科考试。</span></div>
+      <div class="mini"><b>我的</b><span>外部题库导入、数据统计、题库管理。</span></div>
+      <div class="mini"><b>设置</b><span>AI 接口、主题、题库、使用教程和关于。</span></div>
+      <div class="mini"><b>学科首页</b><span>依次是未掌握专项、学科考试和各个项目。</span></div>
+    </div>
+  </section>
+
+  <section id="practice">
+    <h2><span class="num">3</span>练习</h2>
+    <p>进入学科，点一个项目就能开始练习。项目页可以切换<b>顺序 / 乱序</b>，点右侧切换按钮打开下拉选择。</p>
+    <p class="muted">项目名称过长时，项目页顶部标题可以左右滑动查看。</p>
+    <ul>
+      <li>选择题提交后自动判分；填空题忽略空格、大小写和标点。</li>
+      <li>简答、论述、判断说明：先自己作答，再对照参考答案自评「掌握 / 未掌握」。</li>
+      <li><b>看答案</b>会把题目记为未掌握；之后重做答对可以恢复掌握。</li>
+      <li>没做过的题显示<b>未作答</b>，只有答错或看过答案才算<b>未掌握</b>。</li>
+      <li>练习页底部可以点<b>上一题 / 下一题</b>，下一题使用普通按钮，答完一题会有一次振动反馈。</li>
+      <li>顺序练习会记住上次答到的题目，下次进来接着做；乱序练习每次重新打乱。</li>
+    </ul>
+    <div class="note">想集中补弱项？去学科首页点<b>未掌握专项</b>，只会出现这个学科里答错或看过答案的题。</div>
+  </section>
+
+  <section id="exam">
+    <h2><span class="num">4</span>考试</h2>
+    <p>考试入口在<b>学科首页</b>的学科考试卡片，考试使用正计时，不限时。</p>
+    <div class="flow">
+      <span class="step">学科首页</span><span class="arrow">→</span>
+      <span class="step">学科考试</span><span class="arrow">→</span>
+      <span class="step">选项（默认收起）</span><span class="arrow">→</span>
+      <span class="step">交卷</span><span class="arrow">→</span>
+      <span class="step">逐题回顾与自评</span>
+    </div>
+    <ul>
+      <li>考试默认<b>乱序</b>，可以在「选项」里切换成顺序；选项会记住上次的选择。</li>
+      <li>乱序模式下还能切换抽题方式：全部题目、按百分比随机抽题或按题数随机抽题。</li>
+      <li>交卷前会提醒未作答的题；交卷后显示正计时用时。</li>
+      <li>客观题自动判分，主观题交卷后对照答案自评。</li>
+      <li>考试只统计<b>考试次数和成绩</b>，不会改变题目的掌握状态，也不计入答题统计。</li>
+    </ul>
+    <div class="tip">退出考试前会二次确认，中途退出不会保存本次考试。</div>
+  </section>
+
+  <section id="import">
+    <h2><span class="num">5</span>导入外部题库</h2>
+    <p>从<b>我的 → 外部题库导入</b>进入。支持 PDF、DOCX，以及内部是 PDF 或 DOCX 的 ZIP（自动识别格式），扫描件没有 OCR。</p>
+    <h3>导入步骤</h3>
+    <ol>
+      <li>选择文件（PDF / DOCX / ZIP）。</li>
+      <li>导入方式默认<b>新建学科</b>，填写学科名即可，项目名会跟随学科名。</li>
+      <li>也可以点右侧切换按钮改成<b>导入到原有学科</b>，点目标学科按钮，在打开的页面里选一个学科。</li>
+      <li>点<b>开始导入</b>，等待 AI 分段解析并保存。</li>
+    </ol>
+    <ul>
+      <li>没有配置 API key 时，导入页会提示 API 未配置。</li>
+      <li>长文件会分段请求 AI，可能需要一点时间；文件里的文字会发送到所选 AI 接口。</li>
+    </ul>
+  </section>
+
+  <section id="manage">
+    <h2><span class="num">6</span>题库管理</h2>
+    <p>在<b>我的 → 题库管理</b>里管理学科和项目。</p>
+    <ul>
+      <li>每个学科默认收起，点<b>展开</b>查看下面的项目。</li>
+      <li>点<b>编辑</b>后才显示新增项目、重命名、删除；项目的重命名和删除也只在编辑后显示。</li>
+      <li>点击学科卡片可以查看该学科全部题目与答案；展开后点一个项目可以查看该项目的全部题目与答案。</li>
+      <li>题目与答案页上方有搜索栏，向下滚动会自动收起，向上滚动会重新显示；右侧有滚动条。</li>
+      <li>内置题库不可删除；在设置 → 题库里打开「隐藏内置题库」开关，可以一键隐藏内置学科和项目，关闭后恢复显示。</li>
+      <li>题库管理里不再提供新建学科按钮。</li>
+    </ul>
+  </section>
+
+  <section id="stats">
+    <h2><span class="num">7</span>数据统计</h2>
+    <p>在<b>我的 → 数据统计</b>查看学习情况。</p>
+    <div class="grid">
+      <div class="mini"><b>答题概况</b><span>覆盖题目、总答题次数、已掌握、未掌握、未作答。</span></div>
+      <div class="mini"><b>正确率</b><span>首次正确率与累计正确率。</span></div>
+      <div class="mini"><b>分类统计</b><span>按学科、近 7 天答题。</span></div>
+      <div class="mini"><b>考试</b><span>考试记录单独入口，点进去查看全部考试记录和成绩。</span></div>
+    </div>
+    <div class="note">统计页不按项目分类，项目相关的练习进度在项目页里看。</div>
+  </section>
+
+  <section id="settings">
+    <h2><span class="num">8</span>设置</h2>
+    <p>设置页顺序：<b>AI 接口 → 主题 → 题库 → 使用教程 → 关于</b>。</p>
+    <h3>AI 接口</h3>
+    <ul>
+      <li>接口模式用下拉选择：DeepSeek 或 其他 API。</li>
+      <li>保存设置前会先测试 API 连接；失败会提示错误，不会保存。</li>
+    </ul>
+    <h3>主题</h3>
+    <p>用下拉切换浅色模式、深色模式或跟随系统；切换后页面和下拉列表会一起变色。</p>
+    <h3>题库</h3>
+    <ul>
+      <li>「隐藏内置题库」开关可以一键隐藏内置学科和项目，开关开或关都有振动反馈。</li>
+      <li>内置题库不能删除，隐藏后可以用同一个开关恢复。</li>
+    </ul>
+    <h3>使用教程</h3>
+    <p>设置页里的<b>使用教程</b>卡片，点一下就能打开这份页面。</p>
+    <h3>关于</h3>
+    <p>显示图标、版本号和作者 Halstar，GitHub 入口暂时占位。</p>
+  </section>
+</div>
+</body>
+</html>
