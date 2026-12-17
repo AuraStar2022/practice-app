@@ -1,6 +1,7 @@
 # 环星刷题
 
 Android 刷题 App「环星刷题」，包名 `com.halstar.practice`，版本名 `1.0.1`。
+本项目由人类辅助AI创建，以下文本也由AI生成
 
 ## 已完成功能
 
